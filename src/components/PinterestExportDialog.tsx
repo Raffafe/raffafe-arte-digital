@@ -169,7 +169,8 @@ export const PinterestExportDialog = ({ open, onOpenChange, products }: Props) =
   const toggle = (id: string) =>
     setSelected((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
 
@@ -216,10 +217,8 @@ export const PinterestExportDialog = ({ open, onOpenChange, products }: Props) =
 
   const fileCount = Math.max(1, Math.ceil(selectedRows.length / MAX_PER_FILE));
 
-  const buildCsv = buildPinterestCsv;
-
   const previewLines = useMemo(() => {
-    const csv = buildCsv(selectedRows.slice(0, 5));
+    const csv = buildPinterestCsv(selectedRows.slice(0, 5));
     return csv.replace(/^\uFEFF/, "").split("\r\n").filter(Boolean).slice(0, 6);
   }, [selectedRows]);
 
@@ -241,7 +240,7 @@ export const PinterestExportDialog = ({ open, onOpenChange, products }: Props) =
         chunks.length === 1
           ? `${fileBase}.csv`
           : `${fileBase}-parte-${String(i + 1).padStart(2, "0")}.csv`;
-      const blob = new Blob([buildCsv(chunk)], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob([buildPinterestCsv(chunk)], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;

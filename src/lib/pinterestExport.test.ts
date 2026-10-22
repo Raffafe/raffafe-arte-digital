@@ -11,6 +11,19 @@ describe("Pinterest export selection", () => {
     expect(csv).toContain('"Painel, ""especial"" Novembro"');
     expect(csv.split("\r\n")[1]).toMatch(/,"",""$/);
   });
+  it("keeps optional columns empty even when input contains dates and keywords", () => {
+    const rows = [
+      { ...pin, description: "A", keywords: "educação, saúde", publishDate: "2026-11-01", "Publish date": "2026-11-01" },
+      { ...pin, title: "Outro painel", description: "B", keywords: "escola", publishDate: "2026-11-02", "Publish date": "2026-11-02" },
+    ];
+    const lines = buildPinterestCsv(rows).trimEnd().split("\r\n");
+    expect(lines).toHaveLength(3);
+    for (const line of lines.slice(1)) {
+      const fields = line.slice(1, -1).split('","');
+      expect(fields).toHaveLength(8);
+      expect(fields.slice(6)).toEqual(["", ""]);
+    }
+  });
   it("removes the same publication even when descriptions differ", () => {
     const result = uniquePinterestRows([{ ...pin, description: "A" }, { ...pin, description: "B" }]);
     expect(result.rows).toHaveLength(1);
