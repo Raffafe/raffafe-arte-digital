@@ -29,17 +29,7 @@ import {
 import { toast } from "sonner";
 import { MONTHS } from "@/data/products";
 import type { DbProduct } from "@/hooks/useProducts";
-
-const CSV_HEADER = [
-  "Title",
-  "Media URL",
-  "Pinterest board",
-  "Thumbnail",
-  "Description",
-  "Link",
-  "Publish date",
-  "Keywords",
-];
+import { buildPinterestCsv, uniquePinterestRows } from "@/lib/pinterestExport";
 
 const MAX_PER_FILE = 200;
 
@@ -65,13 +55,6 @@ const limitWords = (s: string, max: number) => {
   const i = cut.lastIndexOf(" ");
   return (i > max * 0.5 ? cut.slice(0, i) : cut).trim();
 };
-
-const csvSafe = (v: string) => {
-  const t = v ?? "";
-  return /^[=+\-@]/.test(t) ? `'${t}` : t;
-};
-
-const csvField = (v: string) => `"${csvSafe(oneLine(v)).replace(/"/g, '""')}"`;
 
 const slug = (s: string) =>
   s
@@ -142,24 +125,8 @@ const buildRow = (p: DbProduct): Row => {
   const descParts = [p.tema, p.publico].filter((x): x is string => !!x && !!x.trim());
   const description = limitWords(oneLine(stripHtml(descParts.join(" • "))), 500);
 
-  const kw = [
-    p.tema ?? "",
-    p.publico ?? "",
-    p.categoria ?? "",
-    p.mes ? MONTHS[p.mes - 1] : "",
-  ]
-    .flatMap((k) => oneLine(stripHtml(k)).split(/[,;]/))
-    .map((k) => k.trim())
-    .filter(Boolean);
-  const seen = new Set<string>();
-  const keywords = kw
-    .filter((k) => {
-      const key = k.toLowerCase();
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .join(", ");
+  // Keep the optional field empty, matching the successfully imported CSV.
+  const keywords = "";
 
   return { product: p, title, mediaUrl, board, description, link, keywords, errors, valid: errors.length === 0 };
 };
@@ -196,7 +163,8 @@ export const PinterestExportDialog = ({ open, onOpenChange, products }: Props) =
   const rows = useMemo(() => filtered.map(buildRow), [filtered]);
   const validRows = rows.filter((r) => r.valid);
   const invalidRows = rows.filter((r) => !r.valid);
-  const selectedRows = validRows.filter((r) => selected.has(r.product.id));
+  const selectedCandidates = validRows.filter((r) => selected.has(r.product.id));
+  const { rows: selectedRows, duplicates, conflicts } = uniquePinterestRows(selectedCandidates);
 
   const toggle = (id: string) =>
     setSelected((prev) => {
@@ -248,24 +216,7 @@ export const PinterestExportDialog = ({ open, onOpenChange, products }: Props) =
 
   const fileCount = Math.max(1, Math.ceil(selectedRows.length / MAX_PER_FILE));
 
-  const buildCsv = (chunk: Row[]) => {
-    const lines = [CSV_HEADER.map((h) => `"${h}"`).join(",")];
-    for (const r of chunk) {
-      lines.push(
-        [
-          csvField(r.title),
-          csvField(r.mediaUrl),
-          csvField(r.board),
-          csvField(""),
-          csvField(r.description),
-          csvField(r.link),
-          csvField(""),
-          csvField(r.keywords),
-        ].join(","),
-      );
-    }
-    return "\uFEFF" + lines.join("\r\n") + "\r\n";
-  };
+  const buildCsv = buildPinterestCsv;
 
   const previewLines = useMemo(() => {
     const csv = buildCsv(selectedRows.slice(0, 5));
@@ -273,6 +224,10 @@ export const PinterestExportDialog = ({ open, onOpenChange, products }: Props) =
   }, [selectedRows]);
 
   const download = () => {
+    if (conflicts.length > 0) {
+      toast.error("Há produtos diferentes com o mesmo título. Desmarque um deles ou corrija os títulos no cadastro.");
+      return;
+    }
     if (selectedRows.length === 0) {
       toast.error("Selecione ao menos um produto válido");
       return;
@@ -368,6 +323,18 @@ export const PinterestExportDialog = ({ open, onOpenChange, products }: Props) =
           </div>
         </div>
 
+        {duplicates.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {duplicates.length} publicação(ões) repetida(s) removida(s) do arquivo: {duplicates.map((r) => r.title).join("; ")}.
+          </p>
+        )}
+        {conflicts.length > 0 && (
+          <p role="alert" className="text-sm text-destructive">
+            Produtos diferentes com o mesmo título: {conflicts.map((r) => r.title).join("; ")}.
+            Desmarque um deles ou corrija os títulos no cadastro para baixar.
+          </p>
+        )}
+
         {/* Lista */}
         <div className="rounded-2xl border border-border/60 overflow-x-auto">
           <Table>
@@ -444,6 +411,7 @@ export const PinterestExportDialog = ({ open, onOpenChange, products }: Props) =
             <li>Arquivo: <strong>{fileCount === 1 ? `${fileBase}.csv` : `${fileBase}-parte-01.csv … -parte-${String(fileCount).padStart(2, "0")}.csv`}</strong></li>
             <li>Selecionados: {selectedRows.length} • no arquivo: {selectedRows.length} • ignorados: {invalidRows.length}</li>
             <li>Arquivos gerados: {fileCount} (máx. {MAX_PER_FILE} por arquivo)</li>
+            <li>Publicação imediata, sem agendamento. A coluna Keywords fica vazia.</li>
             {invalidRows.length > 0 && (
               <li>
                 Motivos de exclusão:{" "}
@@ -457,7 +425,7 @@ export const PinterestExportDialog = ({ open, onOpenChange, products }: Props) =
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Fechar</Button>
-          <Button onClick={download} disabled={selectedRows.length === 0} className="rounded-full">
+          <Button onClick={download} disabled={selectedRows.length === 0 || conflicts.length > 0} className="rounded-full">
             Baixar CSV para Pinterest
           </Button>
         </DialogFooter>
