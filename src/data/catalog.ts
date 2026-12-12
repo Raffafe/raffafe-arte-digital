@@ -163,10 +163,12 @@ export function getProduct(path: string, products: Product[]) {
 export function productDescription(product: Product) {
   if (product.description?.trim()) return product.description;
   const format = isPdf(product) ? "Material em PDF pronto para imprimir." : "";
+  const theme = product.theme.split(",").map((part) => part.trim())
+    .filter((part) => part && !/^pdf pronto para imprimir$/i.test(part)).join(", ");
   return [
     product.title + ".",
     format,
-    product.theme && "Temas: " + product.theme + ".",
+    theme && "Temas: " + theme + ".",
     product.audience && "Indicado para " + product.audience.trim() + ".",
   ].filter(Boolean).join(" ");
 }

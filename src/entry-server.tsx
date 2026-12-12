@@ -74,12 +74,18 @@ function productSchema(product: Product, url: string, image: string) {
   };
 }
 
+function metaSummary(text: string) {
+  const summary = text.replace(/\s+/g, " ").trim();
+  if (summary.length <= 165) return summary;
+  return summary.slice(0, 165).replace(/\s+\S*$/, "").replace(/[:,;.!?]+$/, "") + "…";
+}
+
 function head(path: string, products: Product[], product?: Product) {
   const collection = getCollection(path, products);
   const title = product ? productTitle(product)
     : collection ? collection.heading + " | Raffafe"
     : path === "/atividades" ? "Atividades criativas para a sua turma | Raffafe" : HOME.title;
-  const description = product ? productDescription(product).replace(/\s+/g, " ").trim().slice(0, 170)
+  const description = product ? metaSummary(productDescription(product))
     : collection?.intro ?? (path === "/atividades"
       ? "Atividades artísticas e ideias criativas em vídeo para o planejamento da sua turma."
       : HOME.description);
