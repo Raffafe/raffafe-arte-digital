@@ -1,22 +1,7 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { dbToProduct, type DbProduct } from "@/data/catalog";
+export { dbToProduct, type DbProduct } from "@/data/catalog";
 import type { Product } from "@/data/products";
-
-export interface DbProduct {
-  id: string;
-  titulo: string;
-  preco: number;
-  categoria: string;
-  mes: number | null;
-  tema: string | null;
-  publico: string | null;
-  imagem_url: string | null;
-  link_hotmart: string | null;
-  ativo: boolean;
-  ordem: number;
-  destaque_ordem: number | null;
-  created_at: string;
-}
 
 export interface AdminUser {
   id: string;
@@ -29,26 +14,15 @@ export interface AdminUser {
   updated_at: string;
 }
 
-export const dbToProduct = (p: DbProduct): Product => ({
-  id: p.id,
-  title: p.titulo,
-  price: Number(p.preco) || 0,
-  category: p.categoria as Product["category"],
-  month: p.mes ?? null,
-  theme: p.tema ?? "",
-  audience: p.publico ?? "",
-  image: p.imagem_url ?? "/placeholder.svg",
-  hotmartUrl: p.link_hotmart ?? "#",
-});
-
-
-export const useActiveProducts = () => {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+export const useActiveProducts = (initialProducts?: Product[]) => {
+  const [products, setProducts] = useState<Product[]>(initialProducts ?? []);
+  const [loading, setLoading] = useState(initialProducts === undefined);
 
   useEffect(() => {
+    if (initialProducts !== undefined) return;
     let mounted = true;
     (async () => {
+      const { supabase } = await import("@/integrations/supabase/client");
       const { data, error } = await supabase
         .from("produtos")
         .select("*")
@@ -62,7 +36,7 @@ export const useActiveProducts = () => {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [initialProducts]);
 
   return { products, loading };
 };

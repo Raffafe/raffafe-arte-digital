@@ -3,7 +3,8 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import Index from "./pages/Index.tsx";
+import PublicPage from "./pages/PublicPage.tsx";
+import { TOP_PAGES } from "./data/catalog";
 import NotFound from "./pages/NotFound.tsx";
 import AdminLogin from "./pages/AdminLogin.tsx";
 import Admin from "./pages/Admin.tsx";
@@ -19,10 +20,9 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Index initialTab="loja" />} />
-          <Route path="/loja" element={<Index initialTab="loja" />} /> 
-          <Route path="/loja/:categoria" element={<Index initialTab="loja" />} />
-          <Route path="/atividades" element={<Index initialTab="atividades" />} />
+          {["/", "/loja", "/loja/:categoria", "/atividades", "/produto/:slug", ...Object.keys(TOP_PAGES)].map((path) => (
+            <Route key={path} path={path} element={<PublicPage />} />
+          ))}
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/admin" element={<ProtectedAdmin><Admin /></ProtectedAdmin>} />

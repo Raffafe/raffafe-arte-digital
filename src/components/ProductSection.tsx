@@ -4,10 +4,11 @@ import type { Product } from "@/data/products";
 interface Props {
   title: string;
   subtitle?: string;
+  emptyMessage?: string;
   products: Product[];
 }
 
-export const ProductSection = ({ title, subtitle, products }: Props) => {
+export const ProductSection = ({ title, subtitle, products, emptyMessage = "Em breve, novos materiais por aqui." }: Props) => {
   return (
     <section className="py-10">
       <div className="mb-6">
@@ -23,7 +24,7 @@ export const ProductSection = ({ title, subtitle, products }: Props) => {
 
       {products.length === 0 ? (
         <div className="rounded-2xl bg-card/60 border border-dashed border-border p-10 text-center text-muted-foreground">
-          Em breve, novos materiais por aqui.
+          {emptyMessage}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">

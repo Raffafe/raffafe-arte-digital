@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
 
 export interface DbAtividade {
   id: string;
@@ -32,6 +31,7 @@ export const useActiveAtividades = () => {
   useEffect(() => {
     let mounted = true;
     (async () => {
+      const { supabase } = await import("@/integrations/supabase/client");
       const { data, error } = await supabase
         .from("atividades")
         .select("*")
