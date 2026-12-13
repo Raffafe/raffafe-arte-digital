@@ -37,7 +37,7 @@ await writeFile(output + "/config.json", JSON.stringify({
     { src: "^/index\\.html$", status: 301, headers: { Location: "/" } },
     { src: "^/$", dest: "/catalog?__catalog_path=/" },
     {
-      src: "^(/(?:loja(?:/[^/]+)?|produto/[^/]+|atividades|volta-as-aulas|janeiro|fevereiro|educacao-infantil|anos-iniciais|sitemap\\.xml)/?)$",
+      src: "^(/(?:loja(?:/[^/]+)?|produto/[^/]+|atividades|volta-as-aulas|janeiro|fevereiro|dezembro|educacao-infantil|anos-iniciais|sitemap\\.xml)/?)$",
       dest: "/catalog?__catalog_path=$1",
     },
     { handle: "filesystem" },

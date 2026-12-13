@@ -56,7 +56,7 @@ export const isPdf = (product: Product) => /\bpdf\b|pront[oa]s? para imprimir/i.
 
 export const monthPath = (month: number) => {
   const slug = slugify(MONTHS[month - 1]);
-  return (month <= 2 ? "/" : "/loja/") + slug;
+  return (month <= 2 || month === 12 ? "/" : "/loja/") + slug;
 };
 
 const categorySlug = (category: string) => slugify(category);
@@ -108,6 +108,15 @@ export interface Collection {
 }
 
 export function getCollection(path: string, products: Product[]): Collection | undefined {
+  if (path === "/dezembro") {
+    return {
+      heading: "Atividades de dezembro em PDF",
+      intro: "Atividades e kits de dezembro em PDF, prontos para imprimir e usar com turmas da educação infantil e dos anos iniciais.",
+      canonical: path,
+      month: 12,
+    };
+  }
+
   const top = TOP_PAGES[path as keyof typeof TOP_PAGES];
   if (top) {
     const collection = { heading: top.heading, intro: top.intro, canonical: path };
@@ -144,14 +153,34 @@ export function getCollection(path: string, products: Product[]): Collection | u
   if (search) return { heading: search, intro: "Encontre atividades e materiais de " + search + " em PDF para imprimir e usar em sala.", canonical: path, search };
 }
 
+type CatalogFilters = Pick<Collection, "category" | "month" | "search" | "audience" | "pdfOnly">;
+
+export function matchesCatalogFilters(product: Product, filters: CatalogFilters) {
+  if (filters.category && product.category !== filters.category) return false;
+  if (filters.month && product.month !== filters.month) return false;
+  if (filters.pdfOnly && !isPdf(product)) return false;
+  if (filters.audience && !filters.audience.test(slugify(product.audience).replace(/-/g, " "))) return false;
+  const search = filters.search?.trim().toLowerCase();
+  if (!search) return true;
+  return [product.title, product.theme, product.category, product.audience].join(" ").toLowerCase().includes(search);
+}
+
 export function catalogPaths(products: Product[]) {
-  return new Set([
-    "/", "/atividades", ...Object.keys(TOP_PAGES),
+  const candidates = new Set([
+    ...Object.keys(TOP_PAGES),
     ...MONTHS.map((_, index) => monthPath(index + 1)),
     ...Object.keys(THEME_PAGES).map((slug) => "/loja/" + slug),
     ...[...CATEGORIES, "Criações Artísticas", ...products.map((p) => p.category)]
-      .map(categoryPath).filter((path) => path !== "/loja/volta-as-aulas"),
+      .map(categoryPath),
   ]);
+  const paths = new Set(["/", "/atividades"]);
+  for (const path of candidates) {
+    const collection = getCollection(path, products);
+    if (collection && products.some((product) => matchesCatalogFilters(product, collection))) {
+      paths.add(collection.canonical);
+    }
+  }
+  return paths;
 }
 
 export function getProduct(path: string, products: Product[]) {

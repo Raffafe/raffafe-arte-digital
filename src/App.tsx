@@ -20,7 +20,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          {["/", "/loja", "/loja/:categoria", "/atividades", "/produto/:slug", ...Object.keys(TOP_PAGES)].map((path) => (
+          {["/", "/loja", "/loja/:categoria", "/atividades", "/produto/:slug", "/dezembro", ...Object.keys(TOP_PAGES)].map((path) => (
             <Route key={path} path={path} element={<PublicPage />} />
           ))}
           <Route path="/admin/login" element={<AdminLogin />} />

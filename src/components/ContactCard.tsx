@@ -24,7 +24,7 @@ export const ContactCard = () => {
 
         <div className="mt-8 text-sm text-muted-foreground space-y-1">
           <p>WhatsApp: +351 910 202 328</p>
-          <p>Instagram: @raffafe.arte</p>
+          <p>Instagram: <a href="https://www.instagram.com/prof.raffafe">@prof.raffafe</a></p>
           <p>Email: irsf84@gmail.com</p>
         </div>
       </div>

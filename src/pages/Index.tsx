@@ -6,7 +6,7 @@ import { ActivitiesSection } from "@/components/ActivitiesSection";
 import { ContactCard } from "@/components/ContactCard";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { MONTHS, type Category, type Product } from "@/data/products";
-import { getCollection, HOME, isPdf, slugify, TOP_PAGES } from "@/data/catalog";
+import { getCollection, HOME, matchesCatalogFilters, TOP_PAGES } from "@/data/catalog";
 
 interface IndexProps {
   products: Product[];
@@ -27,14 +27,13 @@ const Index = ({ products, loading, pathname, calendar }: IndexProps) => {
   const nextMonth = (currentMonth % 12) + 1;
   const normalizedSearch = search.trim().toLowerCase();
 
-  const filtered = products.filter((p) => {
-    if (category !== "all" && p.category !== category) return false;
-    if (month !== "all" && p.month !== month) return false;
-    if (page?.pdfOnly && !isPdf(p)) return false;
-    if (page?.audience && !page.audience.test(slugify(p.audience).replace(/-/g, " "))) return false;
-    const searchable = [p.title, p.theme, p.category, p.audience].join(" ").toLowerCase();
-    return searchable.includes(normalizedSearch);
-  });
+  const filters = {
+    ...page,
+    category: category === "all" ? undefined : category,
+    month: month === "all" ? undefined : month,
+    search: normalizedSearch,
+  };
+  const filtered = products.filter((product) => matchesCatalogFilters(product, filters));
 
   const hasActiveFilter = category !== "all" || month !== "all" || normalizedSearch.length > 0;
   const current = filtered.filter((p) => p.month === currentMonth);
