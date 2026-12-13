@@ -75,9 +75,14 @@ export const TOP_PAGES = {
     label: "Janeiro",
   },
   "/fevereiro": {
-    heading: "Atividades de fevereiro em PDF",
-    intro: "Atividades e kits de fevereiro em PDF, prontos para imprimir e usar com turmas da educação infantil e dos anos iniciais.",
+    heading: "Atividades de fevereiro e volta às aulas em PDF",
+    intro: "Atividades de acolhimento, painéis e kits de volta às aulas em PDF para imprimir e usar com turmas da educação infantil e dos anos iniciais.",
     label: "Fevereiro",
+  },
+  "/dezembro": {
+    heading: "Atividades de dezembro em PDF",
+    intro: "Materiais em PDF para formatura, encerramento do ano letivo, Natal e as campanhas Dezembro Vermelho e Dezembro Laranja, para educação infantil e anos iniciais.",
+    label: "Dezembro",
   },
   "/educacao-infantil": {
     heading: "Atividades para educação infantil em PDF",
@@ -102,27 +107,19 @@ export interface Collection {
   canonical: string;
   category?: Product["category"];
   month?: number;
+  extraMonthCategory?: Product["category"];
   search?: string;
   audience?: RegExp;
   pdfOnly?: boolean;
 }
 
 export function getCollection(path: string, products: Product[]): Collection | undefined {
-  if (path === "/dezembro") {
-    return {
-      heading: "Atividades de dezembro em PDF",
-      intro: "Atividades e kits de dezembro em PDF, prontos para imprimir e usar com turmas da educação infantil e dos anos iniciais.",
-      canonical: path,
-      month: 12,
-    };
-  }
-
   const top = TOP_PAGES[path as keyof typeof TOP_PAGES];
   if (top) {
     const collection = { heading: top.heading, intro: top.intro, canonical: path };
-    if (path === "/janeiro" || path === "/fevereiro") {
-      return { ...collection, month: path === "/janeiro" ? 1 : 2 };
-    }
+    if (path === "/janeiro") return { ...collection, month: 1 };
+    if (path === "/fevereiro") return { ...collection, month: 2, extraMonthCategory: "Volta às Aulas" };
+    if (path === "/dezembro") return { ...collection, month: 12 };
     if (path === "/volta-as-aulas") return { ...collection, category: "Volta às Aulas" };
     const audience = path === "/educacao-infantil"
       ? /\b(infantil|bercario|maternal|pre escola)\b/
@@ -153,11 +150,11 @@ export function getCollection(path: string, products: Product[]): Collection | u
   if (search) return { heading: search, intro: "Encontre atividades e materiais de " + search + " em PDF para imprimir e usar em sala.", canonical: path, search };
 }
 
-type CatalogFilters = Pick<Collection, "category" | "month" | "search" | "audience" | "pdfOnly">;
+type CatalogFilters = Pick<Collection, "category" | "month" | "search" | "audience" | "pdfOnly" | "extraMonthCategory">;
 
 export function matchesCatalogFilters(product: Product, filters: CatalogFilters) {
   if (filters.category && product.category !== filters.category) return false;
-  if (filters.month && product.month !== filters.month) return false;
+  if (filters.month && product.month !== filters.month && !(filters.month === 2 && product.category === filters.extraMonthCategory)) return false;
   if (filters.pdfOnly && !isPdf(product)) return false;
   if (filters.audience && !filters.audience.test(slugify(product.audience).replace(/-/g, " "))) return false;
   const search = filters.search?.trim().toLowerCase();
@@ -173,7 +170,7 @@ export function catalogPaths(products: Product[]) {
     ...[...CATEGORIES, "Criações Artísticas", ...products.map((p) => p.category)]
       .map(categoryPath),
   ]);
-  const paths = new Set(["/", "/atividades"]);
+  const paths = new Set(["/", "/atividades", "/fevereiro", "/dezembro"]);
   for (const path of candidates) {
     const collection = getCollection(path, products);
     if (collection && products.some((product) => matchesCatalogFilters(product, collection))) {
