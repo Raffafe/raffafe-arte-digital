@@ -41,29 +41,8 @@ async function readProducts() {
 
 function structuredProductName(title: string) {
   const name = title.trim().replace(/\s+/g, " ");
-  return name.match(/^.{1,150}(?=\s|$)/)?.[0] ?? "Produto Raffafe";
+  return name.match(/^.{1,150}(?=\s|$)/)?.[0] ?? "Produto do catálogo";
 }
-
-const instantDelivery = { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" };
-
-const digitalOfferDetails = {
-  shippingDetails: {
-    "@type": "OfferShippingDetails",
-    shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "BRL" },
-    shippingDestination: { "@type": "DefinedRegion", addressCountry: "BR" },
-    deliveryTime: {
-      "@type": "ShippingDeliveryTime",
-      handlingTime: instantDelivery,
-      transitTime: instantDelivery,
-    },
-  },
-  hasMerchantReturnPolicy: {
-    "@type": "MerchantReturnPolicy",
-    applicableCountry: "BR",
-    returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
-    merchantReturnDays: 7,
-  },
-};
 
 function productSchema(product: Product, url: string, image: string) {
   const breadcrumbs = [
@@ -77,7 +56,6 @@ function productSchema(product: Product, url: string, image: string) {
       {
         "@type": "Product",
         name: structuredProductName(product.title),
-        brand: { "@type": "Brand", name: "Raffafe" },
         description: productDescription(product),
         image,
         url,
@@ -88,7 +66,6 @@ function productSchema(product: Product, url: string, image: string) {
             priceCurrency: "BRL",
             availability: "https://schema.org/InStock",
             url,
-            ...(/^https?:\/\/go\.hotmart\.com(?:\/|$)/i.test(product.hotmartUrl) && digitalOfferDetails),
           },
         }),
       },
