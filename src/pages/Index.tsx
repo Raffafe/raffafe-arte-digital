@@ -45,7 +45,8 @@ const Index = ({ products, loading, pathname, calendar }: IndexProps) => {
     month: month === "all" ? undefined : month,
     search: normalizedSearch,
   };
-  const selected = products.filter(p => section === "criacoes" ? isAuthorial(p) : section === "achadinhos" ? isPhysical(p) : !isPhysical(p) && !isAuthorial(p));
+  const globalSearch = isHome && section === "inicio" && normalizedSearch.length > 0;
+  const selected = products.filter(p => globalSearch ? true : section === "criacoes" ? isAuthorial(p) : section === "achadinhos" ? isPhysical(p) : !isPhysical(p) && !isAuthorial(p));
   const filtered = (page ? products.filter(p => !page.month || (!isPhysical(p) && !isAuthorial(p))) : selected).filter((product) => matchesCatalogFilters(product, filters) && (!theme || productThemes(product).includes(theme)) && (!stage || new RegExp(stage, "i").test(product.audience)));
 
   const hasActiveFilter = category !== "all" || month !== "all" || normalizedSearch.length > 0 || !!theme || !!stage;
@@ -94,10 +95,11 @@ const Index = ({ products, loading, pathname, calendar }: IndexProps) => {
               </div>
             )}
 
-            <div className="mx-auto max-w-xl py-4">
+            <form role="search" className="mx-auto flex max-w-xl gap-2 py-4" onSubmit={e => { e.preventDefault(); setTab("loja"); }}>
               <label className="sr-only" htmlFor="catalog-search">Buscar materiais</label>
-              <input id="catalog-search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar materiais, temas, datas…" className="w-full rounded-full border border-border bg-card px-5 py-3 shadow-card-soft" />
-            </div>
+              <input id="catalog-search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar materiais, temas, datas…" className="min-w-0 flex-1 rounded-full border border-border bg-card px-5 py-3 shadow-card-soft" />
+              <button type="submit" className="rounded-full bg-[#80569e] px-4 py-3 text-sm font-medium text-white">Buscar</button>
+            </form>
             {!page?.pdfOnly && section !== "ajuda" && (section !== "inicio" || !!page || hasActiveFilter) && (
               <ProductFilters
                 themes={[...new Set(selected.flatMap(productThemes))].sort((a,b) => a.localeCompare(b,"pt"))}
@@ -118,11 +120,15 @@ const Index = ({ products, loading, pathname, calendar }: IndexProps) => {
             ) : section === "ajuda" ? (
               <section className="mx-auto max-w-2xl py-10 space-y-4"><h2 className="font-display text-3xl">Como adquirir</h2><p>Escolha o material e clique em “Adquirir material”. A compra é concluída na página do produtor. Confira o conteúdo e as condições antes de comprar.</p><p>Nos achadinhos, os botões levam à loja parceira, onde você pode conferir preço, entrega e disponibilidade.</p><p>Alguns links são de afiliada: posso receber uma comissão, sem custo extra para você.</p></section>
             ) : page || hasActiveFilter || section !== "inicio" ? (
+              <>
               <ProductSection
                 subtitle="Resultados"
                 title={section === "criacoes" ? "Criações da Raffa" : section === "achadinhos" ? "Achadinhos para professoras" : `${filtered.length} ${filtered.length === 1 ? "material encontrado" : "materiais encontrados"}`}
                 products={filtered}
+                emptyMessage={search.trim() ? `Não encontramos produtos para “${search.trim()}” nos títulos, temas, descrições, categorias ou público cadastrados. Tente outra palavra ou remova os filtros.` : "Nenhum produto corresponde aos filtros selecionados. Tente remover um filtro."}
               />
+              {filtered.length === 0 && search.trim() && <div className="pb-8 text-sm text-muted-foreground"><p>Você também pode explorar estes temas relacionados:</p><div className="mt-3 flex flex-wrap gap-5 text-primary"><a className="underline" href="/janeiro">Materiais de janeiro</a><a className="underline" href="/volta-as-aulas">Volta às aulas</a></div>{/20\d{2}/.test(search) && <p className="mt-3">Confira o ano na descrição de cada produto. Estas sugestões não indicam uma edição de {search.match(/20\d{2}/)?.[0]}.</p>}</div>}
+              </>
             ) : (
               <>
                 {current.length > 0 && (

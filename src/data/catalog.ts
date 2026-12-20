@@ -152,14 +152,23 @@ export function getCollection(path: string, products: Product[]): Collection | u
 
 type CatalogFilters = Pick<Collection, "category" | "month" | "search" | "audience" | "pdfOnly" | "extraMonthCategory">;
 
+export const normalizeCatalogSearch = (text: string) => text
+  .replace(/<[^>]*>/g, " ")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
 export function matchesCatalogFilters(product: Product, filters: CatalogFilters) {
   if (filters.category && product.category !== filters.category) return false;
   if (filters.month && product.month !== filters.month && !(filters.month === 2 && product.category === filters.extraMonthCategory)) return false;
   if (filters.pdfOnly && !isPdf(product)) return false;
   if (filters.audience && !filters.audience.test(slugify(product.audience).replace(/-/g, " "))) return false;
-  const search = filters.search?.trim().toLowerCase();
-  if (!search) return true;
-  return [product.title, product.theme, product.category, product.audience].join(" ").toLowerCase().includes(search);
+  const terms = normalizeCatalogSearch(filters.search ?? "").split(" ").filter(Boolean);
+  if (!terms.length) return true;
+  const text = normalizeCatalogSearch([
+    product.title, product.theme, product.description, product.category,
+    product.audience, product.month ? MONTHS[product.month - 1] : "",
+  ].filter(Boolean).join(" "));
+  return terms.every(term => text.includes(term));
 }
 
 export function catalogPaths(products: Product[]) {
