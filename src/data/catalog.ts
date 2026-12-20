@@ -207,7 +207,7 @@ export const productTitle = (product: Product) => {
 };
 
 export function catalogCalendar() {
-  const date = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", month: "numeric", year: "numeric" })
+  const date = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Lisbon", month: "numeric", year: "numeric" })
     .formatToParts(new Date());
   return {
     month: Number(date.find((part) => part.type === "month")?.value),

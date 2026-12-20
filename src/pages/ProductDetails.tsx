@@ -1,3 +1,4 @@
+import { purchaseLabel } from "@/data/storefront";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ContactCard } from "@/components/ContactCard";
 import { ProductSection } from "@/components/ProductSection";
@@ -34,8 +35,8 @@ export function ProductDetails({ product, products }: { product: Product; produc
             {month && <p className="text-sm"><a className="text-primary underline" href={monthPath(month)}>{MONTHS[month - 1]}</a></p>}
             <p className="font-display text-2xl text-primary">{formatPrice(product.price)}</p>
             {product.hotmartUrl !== "#" && (
-              <Button asChild size="lg" className="rounded-full">
-                <a href={product.hotmartUrl} rel={PURCHASE_REL}>Adquirir material</a>
+              <Button asChild size="lg" className="purchase-button">
+                <a href={product.hotmartUrl} target="_blank" rel={PURCHASE_REL}>{purchaseLabel(product)}</a>
               </Button>
             )}
           </div>

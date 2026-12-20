@@ -135,3 +135,10 @@
     font-family: var(--font-body);
   }
 }
+
+/* Compra: padrão aprovado, com resposta visível ao ponteiro. */
+.purchase-button.purchase-button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; height:auto; max-width:100%; padding:10px 18px; border:0; border-radius:999px; background:#80569e; color:#fff; font-size:.875rem; font-weight:600; line-height:1.35; text-align:center; white-space:normal; text-decoration:none; transition:transform 180ms ease,box-shadow 180ms ease,background-color 180ms ease; }
+.purchase-button.purchase-button:hover { transform:translateY(-4px); box-shadow:0 6px 12px #68408030; background:#744a92; color:#fff; }
+.purchase-button.purchase-button:active { transform:translateY(0); }
+.purchase-button:focus-visible { outline:2px solid #684080; outline-offset:4px; }
+@media (prefers-reduced-motion:reduce) { .purchase-button.purchase-button { transition:none; } .purchase-button.purchase-button:hover { transform:none; } }

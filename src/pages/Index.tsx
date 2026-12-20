@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { isAuthorial, isPhysical, seasonalThemes, productThemes } from "@/data/storefront";
+import { useState, useEffect } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ProductSection } from "@/components/ProductSection";
 import { ProductFilters } from "@/components/ProductFilters";
@@ -6,7 +7,7 @@ import { ActivitiesSection } from "@/components/ActivitiesSection";
 import { ContactCard } from "@/components/ContactCard";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { MONTHS, type Category, type Product } from "@/data/products";
-import { getCollection, HOME, matchesCatalogFilters, TOP_PAGES } from "@/data/catalog";
+import { getCollection, HOME, matchesCatalogFilters, monthPath } from "@/data/catalog";
 
 interface IndexProps {
   products: Product[];
@@ -23,6 +24,17 @@ const Index = ({ products, loading, pathname, calendar }: IndexProps) => {
   const [category, setCategory] = useState<Category | "all">(page?.category ?? "all");
   const [month, setMonth] = useState<number | "all">(page?.month ?? "all");
   const [tab, setTab] = useState<"loja" | "atividades">(isActivities ? "atividades" : "loja");
+  const [theme, setTheme] = useState("");
+  const [stage, setStage] = useState("");
+  const [section, setSection] = useState("inicio");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const go = (value: string) => { setSection(value); setTheme(""); setStage(""); setSearch(""); setMonth("all"); setCategory("all"); setTab("loja"); setMenuOpen(false); };
+  useEffect(() => {
+    const applyHash = () => { const key = window.location.hash.slice(1); if (["inicio", "digitais", "criacoes", "achadinhos", "ajuda"].includes(key)) go(key); };
+    applyHash(); const query = new URLSearchParams(window.location.search).get("tema"); if (query) { go("digitais"); setTheme(query); }
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
+  }, []);
   const currentMonth = calendar.month;
   const nextMonth = (currentMonth % 12) + 1;
   const normalizedSearch = search.trim().toLowerCase();
@@ -33,18 +45,31 @@ const Index = ({ products, loading, pathname, calendar }: IndexProps) => {
     month: month === "all" ? undefined : month,
     search: normalizedSearch,
   };
-  const filtered = products.filter((product) => matchesCatalogFilters(product, filters));
+  const selected = products.filter(p => section === "criacoes" ? isAuthorial(p) : section === "achadinhos" ? isPhysical(p) : !isPhysical(p) && !isAuthorial(p));
+  const filtered = (page ? products.filter(p => !page.month || (!isPhysical(p) && !isAuthorial(p))) : selected).filter((product) => matchesCatalogFilters(product, filters) && (!theme || productThemes(product).includes(theme)) && (!stage || new RegExp(stage, "i").test(product.audience)));
 
-  const hasActiveFilter = category !== "all" || month !== "all" || normalizedSearch.length > 0;
+  const hasActiveFilter = category !== "all" || month !== "all" || normalizedSearch.length > 0 || !!theme || !!stage;
   const current = filtered.filter((p) => p.month === currentMonth);
   const next = filtered.filter((p) => p.month === nextMonth);
-  const evergreen = filtered.filter((p) => p.month == null);
+  const authorial = products.filter(isAuthorial);
+  const physical = products.filter(isPhysical);
+  const wellbeing = physical.filter(p => /yoga|bem-estar/i.test(p.category));
+  const reading = physical.filter(p => !wellbeing.includes(p));
+  const themes = seasonalThemes(products, currentMonth);
+  const viewMonth = (value: number) => { go("digitais"); setMonth(value); };
+  const nav = [["inicio", "Início"], ["digitais", "Materiais digitais"], ["criacoes", "Criações da Raffa"], ["achadinhos", "Achadinhos"], ["ajuda", "Ajuda"]];
 
   return (
     <div className="min-h-screen flex flex-col">
-      <SiteHeader search={search} onSearchChange={setSearch} />
+      <SiteHeader />
+      <nav aria-label="Menu principal" className="border-b border-border/60 px-4 py-3">
+        <button className="md:hidden rounded-full border px-4 py-2 text-sm" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>☰ Menu</button>
+        <div className={`${menuOpen ? "flex" : "hidden"} md:flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-foreground`}>
+          {nav.map(([key,label]) => page ? <a href={key === "inicio" ? "/" : "/#" + key} key={key}>{label}</a> : <button key={key} onClick={() => go(key)} aria-current={section === key ? "page" : undefined} className={section === key ? "text-primary underline underline-offset-4" : ""}>{label}</button>)}
+        </div>
+      </nav>
 
-      <main className="container mx-auto px-4 pb-16 flex-1">
+      <main className="container max-w-[1180px] mx-auto px-4 pb-16 flex-1">
         <Tabs value={tab} onValueChange={(v) => setTab(v as "loja" | "atividades")} className="mt-2">
           <TabsList className="mx-auto flex w-fit rounded-full bg-card/70 backdrop-blur border border-border/60 p-1 shadow-card-soft">
             <TabsTrigger value="loja" className="rounded-full px-6 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
@@ -58,24 +83,31 @@ const Index = ({ products, loading, pathname, calendar }: IndexProps) => {
           <TabsContent value="loja" className="mt-8 space-y-2">
             {(isHome || page) && (
               <div className="mx-auto mb-6 max-w-3xl text-center">
-                <h1 className="font-display text-3xl md:text-4xl text-foreground">{page?.heading ?? HOME.heading}</h1>
+                <h1 className="font-display text-2xl md:text-4xl text-foreground">{page?.heading ?? HOME.heading}</h1>
                 <p className="mt-2 text-muted-foreground">{page?.intro ?? HOME.intro}</p>
                 <nav aria-label="Materiais por mês ou tema" className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-primary">
-                  {Object.entries(TOP_PAGES).map(([href, item]) =>
-                    page?.canonical !== href && <a className="underline underline-offset-4" href={href} key={href}>{item.label}</a>,
-                  )}
+                  {[currentMonth, nextMonth].map(m => <a className="underline underline-offset-4" href={monthPath(m)} key={m}>{MONTHS[m-1]}</a>)}
+                  {themes.map(theme => <a className="underline underline-offset-4" key={theme} href={"/?tema=" + encodeURIComponent(theme)}>{theme}</a>)}
+                  <a className="underline underline-offset-4" href="/educacao-infantil">Educação infantil</a>
+                  <a className="underline underline-offset-4" href="/anos-iniciais">Anos iniciais</a>
                 </nav>
               </div>
             )}
 
-            {!page?.pdfOnly && (
+            <div className="mx-auto max-w-xl py-4">
+              <label className="sr-only" htmlFor="catalog-search">Buscar materiais</label>
+              <input id="catalog-search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar materiais, temas, datas…" className="w-full rounded-full border border-border bg-card px-5 py-3 shadow-card-soft" />
+            </div>
+            {!page?.pdfOnly && section !== "ajuda" && (section !== "inicio" || !!page || hasActiveFilter) && (
               <ProductFilters
+                themes={[...new Set(selected.flatMap(productThemes))].sort((a,b) => a.localeCompare(b,"pt"))}
+                theme={theme} onThemeChange={setTheme} stage={stage} onStageChange={setStage} physical={section === "achadinhos"}
                 category={category}
                 month={month}
                 onCategoryChange={setCategory}
                 onMonthChange={setMonth}
                 onClear={() => {
-                  setCategory("all");
+                  setCategory("all"); setSearch(""); setTheme(""); setStage("");
                   setMonth("all");
                 }}
               />
@@ -83,26 +115,28 @@ const Index = ({ products, loading, pathname, calendar }: IndexProps) => {
 
             {loading ? (
               <p role="status" className="py-10 text-center text-muted-foreground">Carregando materiais…</p>
-            ) : page || hasActiveFilter ? (
+            ) : section === "ajuda" ? (
+              <section className="mx-auto max-w-2xl py-10 space-y-4"><h2 className="font-display text-3xl">Como adquirir</h2><p>Escolha o material e clique em “Adquirir material”. A compra é concluída na página do produtor. Confira o conteúdo e as condições antes de comprar.</p><p>Nos achadinhos, os botões levam à loja parceira, onde você pode conferir preço, entrega e disponibilidade.</p><p>Alguns links são de afiliada: posso receber uma comissão, sem custo extra para você.</p></section>
+            ) : page || hasActiveFilter || section !== "inicio" ? (
               <ProductSection
                 subtitle="Resultados"
-                title={`${filtered.length} ${filtered.length === 1 ? "material encontrado" : "materiais encontrados"}`}
+                title={section === "criacoes" ? "Criações da Raffa" : section === "achadinhos" ? "Achadinhos para professoras" : `${filtered.length} ${filtered.length === 1 ? "material encontrado" : "materiais encontrados"}`}
                 products={filtered}
               />
             ) : (
               <>
                 {current.length > 0 && (
-                  <ProductSection subtitle={MONTHS[currentMonth - 1] + " • agora"} title="Materiais do mês" products={current} />
+                  <ProductSection subtitle={MONTHS[currentMonth - 1] + " • agora"} title="Materiais do mês" products={current} preview onViewAll={() => viewMonth(currentMonth)} />
                 )}
                 {next.length > 0 && (
-                  <ProductSection subtitle={MONTHS[nextMonth - 1] + " • em breve"} title="Prepare-se para o próximo mês" products={next} />
+                  <ProductSection subtitle={MONTHS[nextMonth - 1] + " • em breve"} title="Prepare-se para o próximo mês" products={next} preview onViewAll={() => viewMonth(nextMonth)} />
                 )}
-                {evergreen.length > 0 && (
-                  <ProductSection subtitle="Sempre disponíveis" title="Outros materiais" products={evergreen} />
-                )}
-                {current.length + next.length + evergreen.length === 0 && (
-                  <ProductSection title="Materiais disponíveis" products={filtered} />
-                )}
+                <div><ProductSection title="Criações da Raffa" subtitle="Materiais e experiências autorais" products={authorial} preview onViewAll={() => go("criacoes")} /></div>
+                <section className="py-7"><h2 className="font-display text-3xl md:text-4xl">Achadinhos para professoras</h2><p className="mt-2 text-muted-foreground">Uma seleção para o cuidado e a inspiração na sua rotina.</p>
+                  <ProductSection title="Yoga e bem-estar" products={wellbeing} preview onViewAll={() => { go("achadinhos"); setCategory("Yoga & Bem-estar"); }} />
+                  <ProductSection title="Leitura e cantinho de criação" products={reading} preview onViewAll={() => go("achadinhos")} />
+                  <p className="text-sm text-muted-foreground">Links de afiliada: posso receber uma comissão, sem custo extra para você. Confira preço e disponibilidade na loja parceira.</p>
+                </section>
               </>
             )}
           </TabsContent>
