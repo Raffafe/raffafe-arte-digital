@@ -36,7 +36,7 @@ export function ProductDetails({ product, products }: { product: Product; produc
             <p className="font-display text-2xl text-primary">{formatPrice(product.price)}</p>
             {product.hotmartUrl !== "#" && (
               <Button asChild size="lg" className="purchase-button">
-                <a href={product.hotmartUrl} target="_blank" rel={PURCHASE_REL}>{purchaseLabel(product)}</a>
+                <a href={product.hotmartUrl} data-metric="catalog_checkout_click" target="_blank" rel={PURCHASE_REL}>{purchaseLabel(product)}</a>
               </Button>
             )}
           </div>

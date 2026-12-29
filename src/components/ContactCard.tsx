@@ -15,6 +15,7 @@ export const ContactCard = () => {
 
         <a
           href={whatsappLink}
+          data-metric="catalog_contact_click"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center justify-center mt-6 rounded-full bg-primary px-8 py-4 text-primary-foreground font-medium transition hover:opacity-90"

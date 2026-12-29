@@ -34,7 +34,7 @@ export const ProductCard = ({ product }: { product: Product }) => {
             size="sm"
             className="purchase-button"
           >
-            <a href={product.hotmartUrl} rel={PURCHASE_REL} target="_blank" aria-label={`${purchaseLabel(product)}: ${product.title}`}>
+            <a href={product.hotmartUrl} data-metric={product.hotmartUrl !== "#" ? "catalog_checkout_click" : undefined} rel={PURCHASE_REL} target="_blank" aria-label={`${purchaseLabel(product)}: ${product.title}`}>
               {purchaseLabel(product)}
             </a>
           </Button>
